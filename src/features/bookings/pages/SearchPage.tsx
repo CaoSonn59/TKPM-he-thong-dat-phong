@@ -1,7 +1,7 @@
 // U3 / M3 — Tìm phòng trống (GET /rooms/available), U4 — Chi tiết phòng, U5 — Đặt phòng
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Empty, Field, Icon, MultiPick, Skeleton, inp } from '../../../shared/ui'
+import { Empty, Field, Icon, MultiPick, Skeleton, TimeInput, inp } from '../../../shared/ui'
 import { nowHM, today } from '../../../shared/lib/clock'
 import { dmy, initials } from '../../../shared/lib/format'
 import { useMe, useMyGroups } from '../../auth/hooks'
@@ -56,8 +56,8 @@ export default function SearchPage() {
         <Field label="Ngày" req id="s-date" err={err.date} className="max-md:col-span-2">
           <div className="field"><Icon n="cal" /><input id="s-date" type="date" min={todayStr} className={inp(err.date)} value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
         </Field>
-        <Field label="Từ giờ" req id="s-from"><div className="field"><Icon n="clock" /><input id="s-from" type="time" step={1800} className="inp" value={f.from} onChange={e => setF({ ...f, from: e.target.value })} /></div></Field>
-        <Field label="Đến giờ" req id="s-to" err={err.to}><div className="field"><Icon n="clock" /><input id="s-to" type="time" step={1800} className={inp(err.to)} value={f.to} onChange={e => setF({ ...f, to: e.target.value })} /></div></Field>
+        <Field label="Từ giờ" req id="s-from"><div className="field"><Icon n="clock" /><TimeInput id="s-from" step={1800} className="inp" value={f.from} onValue={from => setF(v => ({ ...v, from }))} /></div></Field>
+        <Field label="Đến giờ" req id="s-to" err={err.to}><div className="field"><Icon n="clock" /><TimeInput id="s-to" step={1800} className={inp(err.to)} value={f.to} onValue={to => setF(v => ({ ...v, to }))} /></div></Field>
         <button type="button" className="more col-span-2 md:hidden" aria-expanded={more} onClick={() => setMore(!more)}>
           <span>Sức chứa, tiện ích, nhóm</span>
           <span className="flex items-center gap-1.5">{extra > 0 && <span className="cnt bg-indigo-700! text-white!" aria-label={`${extra} bộ lọc đang dùng`}>{extra}</span>}<Icon n={more ? 'up' : 'down'} s={16} /></span>

@@ -1,4 +1,4 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 export const inp = (err?: unknown) => `inp ${err ? 'bad' : ''}`
@@ -23,6 +23,37 @@ export function PwInput({ bad, ...p }: InputHTMLAttributes<HTMLInputElement> & {
       <input {...p} type={show ? 'text' : 'password'} className={`${inp(bad)} pr-11`} />
       <button type="button" className="eye" aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShow(!show)}><Icon n={show ? 'eyeOff' : 'eye'} /></button>
     </div>
+  )
+}
+
+// Ô giờ native: nếu người dùng chỉ nhập giờ (HH:--) thì tự điền phút = 00.
+// Trình duyệt trả value rỗng khi chưa đủ giờ & phút, nên phải tự theo dõi các phím số đã gõ.
+export function TimeInput({ value, onValue, onKeyDown, onFocus, onBlur, ...p }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
+  value: string; onValue: (v: string) => void
+}) {
+  const buf = useRef('')
+  const fill = (el: HTMLInputElement) => {
+    const h = buf.current
+    buf.current = ''
+    if (!h || el.value) return
+    const n = +h
+    if (n >= 0 && n <= 23) onValue(`${String(n).padStart(2, '0')}:00`)
+  }
+  return (
+    <input {...p} type="time" value={value}
+      onChange={e => { if (e.target.value) buf.current = ''; onValue(e.target.value) }}
+      onFocus={e => { buf.current = ''; onFocus?.(e) }}
+      onBlur={e => { fill(e.currentTarget); onBlur?.(e) }}
+      onKeyDown={e => {
+        const el = e.currentTarget
+        if (/^\d$/.test(e.key) && !el.value) {
+          if (buf.current.length < 2) buf.current += e.key
+          // Giờ đã đủ (2 chữ số, hoặc 1 chữ số 3–9) → điền luôn :00
+          if (buf.current.length === 2 || +buf.current[0] > 2) requestAnimationFrame(() => fill(el))
+        } else if (e.key === 'Enter') fill(el)
+        else if (['Backspace', 'Delete', 'Escape'].includes(e.key)) buf.current = ''
+        onKeyDown?.(e)
+      }} />
   )
 }
 

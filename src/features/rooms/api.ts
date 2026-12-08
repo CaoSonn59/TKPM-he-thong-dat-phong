@@ -8,8 +8,9 @@ const MAINT = 'Đang bảo trì', AVAILABLE = 'Khả dụng'
 export interface ApiRoom {
   room_id: number; room_name: string; min_capacity: number; max_capacity: number
   location: string; building: string; floor: string; amenities: string[] | null; status: string
-  avg_rating: number; rating_count: number; upcoming_bookings_count?: number
+  avg_rating: number; rating_count: number; upcoming_bookings_count?: number; is_available?: boolean
 }
+interface AvailableRoomsResponse { start_time: string; end_time: string; total: number; rooms: ApiRoom[] | null }
 interface Paged<T> { items: T[]; pagination: { page: number; limit: number; total_items: number; total_pages: number } }
 
 export type RoomInput = Pick<Room, 'name' | 'min' | 'max' | 'building' | 'floor' | 'amenities' | 'maint'>
@@ -37,8 +38,10 @@ export function fetchAvailableRooms(q: AvailableRoomsParams) {
   })
   if (q.min) params.set('min_capacity', String(q.min))
   if (q.amenities?.length) params.set('amenities', q.amenities.join(','))
-  return api<ApiRoom[] | Paged<ApiRoom>>(`/rooms/available?${params.toString()}`).then(d => {
-    const rooms = (Array.isArray(d) ? d : d?.items ?? []).map(toRoom)
+  // Backend trả { start_time, end_time, total, rooms: [...] }; vẫn chấp nhận mảng / dạng phân trang.
+  return api<ApiRoom[] | Paged<ApiRoom> | AvailableRoomsResponse>(`/rooms/available?${params.toString()}`).then(d => {
+    const list = Array.isArray(d) ? d : 'rooms' in (d ?? {}) ? (d as AvailableRoomsResponse).rooms : (d as Paged<ApiRoom>)?.items
+    const rooms = (list ?? []).filter(r => r.is_available !== false).map(toRoom)
     return rooms.filter(r =>
       !r.maint &&
       (!q.min || r.max >= q.min) &&
