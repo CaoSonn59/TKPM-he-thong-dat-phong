@@ -20,7 +20,7 @@ export function Decide({ act: { type, b }, onClose }: { act: Act; onClose: () =>
   const t = <strong className="text-gray-900">{b.title}</strong>
   return (
     <Confirm title={c.title} icon={c.icon} tone={c.tone} placeholder={c.ph} onClose={onClose}
-      reason={type === 'ok' ? undefined : 'Lý do (không bắt buộc)'} hint="Người đặt sẽ thấy lý do này"
+      reason={type === 'ok' ? undefined : 'Lý do (không bắt buộc)'} hint="Người đặt sẽ thấy lý do này" busy={decide.isPending}
       onOk={r => decide.mutate({ b, type, reason: r }, {
         onSuccess: () => { toast(c.done, `${b.title} · ${room}`); onClose() },
         // vd booking vừa được người khác xử lý → backend báo sai trạng thái (400)

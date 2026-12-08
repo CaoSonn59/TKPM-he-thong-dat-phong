@@ -32,11 +32,20 @@ export function Modal({ title, head, bare, w = 'md:max-w-[560px]', onClose, chil
 export const Drawer = ({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) =>
   <Dlg label={label} onClose={onClose} className="drawer">{children}</Dlg>
 
-export function Confirm({ title, children, icon = 'x', tone = 'red', ok = 'Đồng ý', cancel = 'Hủy', reason, hint, placeholder, onOk, onClose }: {
+// busy: đang gọi API → khóa nút Đồng ý. Có thêm khóa đồng bộ (ref) vì trạng thái pending của
+// react-query chỉ cập nhật ở lần render sau, double-click nhanh vẫn kịp bấm lần 2.
+export function Confirm({ title, children, icon = 'x', tone = 'red', ok = 'Đồng ý', cancel = 'Hủy', reason, hint, placeholder, busy, onOk, onClose }: {
   title: string; children: ReactNode; icon?: IconName; tone?: 'red' | 'green'; ok?: string; cancel?: string
-  reason?: string; hint?: string; placeholder?: string; onOk: (reason: string) => void; onClose: () => void
+  reason?: string; hint?: string; placeholder?: string; busy?: boolean; onOk: (reason: string) => void; onClose: () => void
 }) {
   const [text, setText] = useState('')
+  const lock = useRef(false)
+  useEffect(() => { if (!busy) lock.current = false }, [busy]) // gọi xong (kể cả lỗi) thì cho bấm lại
+  const submit = () => {
+    if (busy || lock.current) return
+    if (busy !== undefined) lock.current = true // chỉ khóa khi nơi gọi có báo trạng thái busy
+    onOk(text)
+  }
   return (
     <Dlg label={title} onClose={onClose} className="modal md:max-w-[460px]">
       <div className="flex gap-3.5 px-[22px] pt-[22px] pb-[18px]">
@@ -53,7 +62,7 @@ export function Confirm({ title, children, icon = 'x', tone = 'red', ok = 'Đồ
       </div>
       <div className="mf">
         <button className="btn" onClick={onClose}>{cancel}</button>
-        <button className={`btn ${tone === 'red' ? 'bd' : 'bp'}`} onClick={() => onOk(text)}>{ok}</button>
+        <button className={`btn ${tone === 'red' ? 'bd' : 'bp'}`} disabled={busy} aria-busy={busy} onClick={submit}>{busy ? 'Đang xử lý…' : ok}</button>
       </div>
     </Dlg>
   )
